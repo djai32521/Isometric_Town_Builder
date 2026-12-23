@@ -208,7 +208,7 @@ function checkGoals() {
     if (a >= b) { G.goalsDone[k] = true; G.res.gold += g.reward || 0; pop(t("goalDone", { g: goalText(g), r: g.reward || 0 })); tone([[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.25]], "square", 0.09); }
   });
   renderGoals();
-  if (!G.completed && G.goalsDone.length === D().goals.length && G.goalsDone.every(Boolean)) { G.completed = true; setTimeout(showEnd, 1200); }
+  if (!G.completed && D().goals.every((g, k) => G.goalsDone[k])) { G.completed = true; setTimeout(showEnd, 1200); }
 }
 function showEnd() {
   $("#endTitle").textContent = t("townDone", { n: D().townName });
@@ -447,6 +447,6 @@ if (DEMO) toast(t("demoOn"));
 requestAnimationFrame(loop);
 
 // 녹화·테스트용 훅
-window.__town = { G, cam, tc, w2s, build, selectTool, advisor, produce, counts,
+window.__town = { G, cam, tc, w2s, build, selectTool, advisor, produce, counts, hud, renderGoals,
   tileScreen: (i, j) => { const [x, y] = tc(i, j); return w2s(x, y); },
   findSpot(type, ci = N / 2, cj = N / 2, skip = 0) { const L = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (canBuild(type, i, j)) L.push([Math.hypot(i - ci, j - cj) + (type === "farm" && isWet(i, j) ? -3 : 0) + (type === "mill" ? -nb8(i, j).filter(([, , tt]) => tt === "forest").length : 0), i, j]); L.sort((a, b) => a[0] - b[0]); return L[skip] ? [L[skip][1], L[skip][2]] : null; } };
