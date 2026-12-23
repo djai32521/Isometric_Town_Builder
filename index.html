@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>아이소메트릭 타운 빌더 — Google AI Studio(Gemini)로 만든 2:1 픽셀아트 마을 건설 게임</title>
+<meta name="description" content="초원·숲·사막·설원·호수가 섞인 2:1 아이소메트릭 픽셀아트 지도에 마을을 세우는 건설 게임. Gemini가 테마에 맞는 지도·마을 목표를 만들고, AI 고문이 조언과 사건을 내려 줍니다. 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="아이소메트릭, 타운 빌더, 마을 건설 게임, 픽셀아트, 도시 건설, 바이옴, 웹 게임, Google AI Studio, Gemini API, AI 게임, isometric town builder, pixel art">
+<link rel="canonical" href="https://djai32521.github.io/Isometric_Town_Builder/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="아이소메트릭 타운 빌더 — 픽셀아트 마을 건설 + Gemini 고문">
+<meta property="og:description" content="여러 바이옴이 섞인 픽셀아트 지도에 마을을 세우세요. Gemini가 지도와 목표, 사건을 만들어 줍니다.">
+<meta property="og:url" content="https://djai32521.github.io/Isometric_Town_Builder/">
+<meta property="og:image" content="https://djai32521.github.io/Isometric_Town_Builder/og.png">
+<meta name="theme-color" content="#2b3a2f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏘️</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"아이소메트릭 타운 빌더 (Isometric Town Builder)","url":"https://djai32521.github.io/Isometric_Town_Builder/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"City builder","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"2:1 아이소메트릭 픽셀아트 마을 건설 게임. Google AI Studio의 Gemini API가 지도·목표·고문 조언과 사건을 만듭니다."}
+</script>
+</head>
+<body>
+<canvas id="cv" aria-label="town map"></canvas>
+
+<header class="top">
+  <div class="brand"><span class="logo">🏘️</span><div><b data-i18n="appName">아이소메트릭 타운 빌더</b><small data-i18n="tagline">Google AI Studio · Gemini 고문과 픽셀아트 마을 건설</small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<div id="hud" class="hud" hidden>
+  <div class="res">
+    <div class="r"><span>🪵</span><b id="rWood">0</b></div>
+    <div class="r"><span>🌾</span><b id="rFood">0</b></div>
+    <div class="r"><span>🪙</span><b id="rGold">0</b></div>
+    <div class="r"><span>👪</span><b id="rPop">0</b></div>
+    <div class="r"><span>😊</span><b id="rHappy">0</b></div>
+    <div class="r day"><span id="rDayLbl">DAY</span><b id="rDay">1</b><i class="dayBar"><i id="rDayBar"></i></i></div>
+  </div>
+  <aside class="side card">
+    <div class="head"><h3 id="townName">마을</h3><button id="advBtn" class="primary sm" data-i18n="advBtn">🧙 고문 호출</button></div>
+    <h4 data-i18n="goals">마을 목표</h4>
+    <ul id="goals" class="goals"></ul>
+    <h4 data-i18n="advisor">고문의 한마디</h4>
+    <div id="advice" class="advice muted" data-i18n="adviceEmpty">고문을 부르면 Gemini가 마을 상황을 보고 조언과 사건을 내려 줍니다.</div>
+  </aside>
+  <nav class="bar" id="toolbar"></nav>
+  <div class="tip" id="tip"></div>
+  <div class="zoom"><button id="zOut" class="ghost icon">－</button><button id="zIn" class="ghost icon">＋</button></div>
+</div>
+
+<section id="startScr" class="overlay">
+  <div class="panel">
+    <div class="kick" data-i18n="kick">AI STUDIO 게임 · 2:1 아이소메트릭 픽셀아트</div>
+    <h1 data-i18n="heroTitle">빈 땅 위에<br><em>나만의 마을</em>을</h1>
+    <p class="muted" data-i18n="heroSub">초원·숲·사막·설원·호수가 섞인 지도에 길을 내고 집과 농장, 제재소를 지어 마을을 키우세요. 테마를 적으면 Gemini가 지도와 마을 목표를 만들어 줍니다.</p>
+    <div class="brief card">
+      <div class="head"><h3 id="sTown">마을</h3><span id="srcTag" class="tag"></span></div>
+      <p id="sIntro" class="briefing"></p>
+      <div id="biomes" class="biomes"></div>
+      <ol id="sGoals" class="preview"></ol>
+    </div>
+    <div class="gen">
+      <input id="themeIn" data-i18n-ph="themePh" placeholder="마을 테마 (예: 사막 오아시스 상인 마을, 눈 덮인 산골 온천)">
+      <button id="genBtn" class="ghost" data-i18n="genBtn">✨ AI로 지도 만들기</button>
+    </div>
+    <div class="row"><button id="startBtn" class="primary big" data-i18n="start">🏗️ 건설 시작</button></div>
+    <ul class="howto">
+      <li data-i18n="how1">🖱️ 건물 선택 → 타일 클릭으로 건설</li>
+      <li data-i18n="how2">🧭 드래그·방향키 이동 · 휠 확대</li>
+      <li data-i18n="how3">🌲 제재소는 숲 옆, 🌾 농장은 물가에서 더 잘돼요</li>
+      <li data-i18n="how4">🎯 목표 3개를 모두 달성하면 마을 완성!</li>
+    </ul>
+  </div>
+</section>
+
+<section id="endScr" class="overlay" hidden>
+  <div class="panel">
+    <div class="kick" data-i18n="endKick">TOWN COMPLETE</div>
+    <h1 id="endTitle"></h1>
+    <div class="kpis" id="endKpis"></div>
+    <div class="row"><button id="contBtn" class="primary big" data-i18n="cont">계속 꾸미기</button><button id="newBtn" class="ghost big" data-i18n="newTown">새 마을</button></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i18n="foot">API 키는 이 브라우저(localStorage)에만 저장되며 Google Gemini API 외 어디에도 전송되지 않습니다.</span>
+  <a href="https://github.com/djai32521/Isometric_Town_Builder" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span>
+      <select id="modelSel">
+        <option value="gemini-4-neon" data-i18n="mNeon">gemini-4-neon</option>
+        <option value="gemini-4-carbon" data-i18n="mCarbon">gemini-4-carbon</option>
+        <option value="gemini-helium" data-i18n="mHelium">gemini-helium</option>
+        <option value="custom" data-i18n="mCustom">직접 입력…</option>
+      </select>
+    </label>
+    <input id="modelIn" class="modelIn" placeholder="gemini-…" hidden>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<div id="pop" class="pop"></div>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
